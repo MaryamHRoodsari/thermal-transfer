@@ -1,0 +1,77 @@
+{
+  "source": "UCI 374, Appliances Energy Prediction",
+  "readings": 19735,
+  "windows": [
+    11827,
+    1959,
+    1960,
+    3933
+  ],
+  "test_starts": "2016-04-30 08:20:00",
+  "last_target": "2016-05-27 18:00:00",
+  "seeds": [
+    7,
+    23,
+    47
+  ],
+  "metrics": {
+    "Persistence": {
+      "mae_c": 0.05943570608559162,
+      "rmse_c": 0.0876275300893775,
+      "coverage": 0.916603101957793,
+      "radius_c": 0.129999999999999,
+      "event_count": 21,
+      "event_mae_c": 0.4660317460317431,
+      "event_coverage": 0.0
+    },
+    "Ridge": {
+      "mae_c": 0.06673337992253278,
+      "rmse_c": 0.09280127625101363,
+      "coverage": 0.8649885583524027,
+      "radius_c": 0.12276035149888997,
+      "event_count": 21,
+      "event_mae_c": 0.32074301324193144,
+      "event_coverage": 0.2857142857142857
+    },
+    "Boosting": {
+      "mae_c": 0.053264608844511445,
+      "rmse_c": 0.07464885955000493,
+      "coverage": 0.8957538774472413,
+      "radius_c": 0.11157869268662296,
+      "event_count": 21,
+      "event_mae_c": 0.32595497563692394,
+      "event_coverage": 0.047619047619047616
+    },
+    "GRU": {
+      "mae_c": 0.05385260464574594,
+      "rmse_c": 0.0762871969950422,
+      "coverage": 0.8782100177981185,
+      "radius_c": 0.10616116995615599,
+      "event_count": 21,
+      "event_mae_c": 0.3318366109236809,
+      "event_coverage": 0.19047619047619047
+    },
+    "Hybrid GRU": {
+      "mae_c": 0.05513197305794318,
+      "rmse_c": 0.07815689354711895,
+      "coverage": 0.8665141113653699,
+      "radius_c": 0.10483149468898745,
+      "event_count": 21,
+      "event_mae_c": 0.3271421639573888,
+      "event_coverage": 0.19047619047619047
+    }
+  },
+  "epochs": {
+    "GRU": [
+      12,
+      5,
+      7
+    ],
+    "Hybrid GRU": [
+      15,
+      5,
+      7
+    ]
+  },
+  "max_export_difference_c": 1.2297665447080774e-07
+}

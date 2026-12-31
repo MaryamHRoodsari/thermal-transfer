@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thermal Transfer · Interactive demo</title><style>:root{--ink:#066b5d;--pale:#e1f4ef}
+*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#142d40;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1020px;margin:auto;padding:28px 30px}
+header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid #cbd6da;padding-bottom:18px}
+header,footer,small{font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px}
+footer{margin-top:24px;color:#516575}a{color:var(--ink)}h1{font-size:clamp(28px,4vw,46px);line-height:1.1;letter-spacing:-.05em;margin:28px 0 12px}
+p{margin:0;color:#41596c}small{color:var(--ink)}section,form{padding:24px 26px;background:white;border-radius:16px;border:1px solid #dfe6e9}
+.grid{display:grid;grid-template-columns:1fr 1.15fr;gap:16px;margin:24px 0 16px}
+h2{font-size:21px;letter-spacing:-.03em;margin:0 0 12px}
+button,input,select{font:inherit;border:1px solid #b8c5cb;border-radius:8px;padding:8px;background:white;color:#142d40;max-width:100%}
+button{color:white;background:var(--ink);border:0;cursor:pointer;font-weight:650;padding:11px 18px;margin-top:18px;width:100%}
+label{font-weight:550;font-size:14px;display:block;margin:10px 0 4px}input,select{width:100%}
+button:disabled{opacity:.6}#notice{font-size:14px;padding-top:12px}
+.entry{margin:15px 0 0;border-top:1px solid #dfe6e9;padding-top:12px;font-size:15px}
+.entry strong{font-size:13px;font-family:monospace;color:var(--ink)}.note{padding:15px 18px;background:var(--pale);color:var(--ink);margin-top:16px;border-radius:10px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:right;font-variant-numeric:tabular-nums}
+td,th{padding:8px 0;border-bottom:1px solid #dfe6e9}th:first-child,td:first-child{text-align:left}
+#value{font-size:52px;font-weight:700;color:var(--ink);letter-spacing:-.05em}
+@media(max-width:720px){.grid{grid-template-columns:1fr}main{padding:14px}form,section{padding:17px}td,th{font-size:12px}#value{font-size:44px}}
+</style></head>
+<body><main><header><small>Thermal Transfer &nbsp; / &nbsp; 02</small><a href="/docs">API documentation</a></header>
+<h1>How warm will the kitchen be in 30 minutes?</h1><p>Try 12 simulated sensor readings. Compare forecasts from models trained on data collected in one home.</p>
+<div class="grid"><form><h2>Sensor scenario</h2>
+<label for="indoor">Kitchen now (°C)</label><input id="indoor" type="number" step=".1" min="17" max="26" value="21">
+<label for="outdoor">Outside now (°C)</label><input id="outdoor" type="number" step=".1" min="-5" max="28" value="8">
+<label for="trend">Kitchen trend over the last hour</label><select id="trend"><option value=".2">Warming by 0.2°C</option><option value="0">Stable</option><option value="-.2">Cooling by 0.2°C</option></select>
+<label for="model">Model</label><select id="model"><option value="boosting">Gradient boosting · ONNX</option><option value="hybrid">Hybrid GRU · PyTorch</option></select>
+<button>Run forecast</button><p id="notice" role="status"></p></form>
+<section><small>30-minute forecast</small><div id="value">…</div><p id="band"></p><div id="detail" class="entry"></div>
+<p class="note">The interval uses historical calibration errors. Rapid changes often fall outside the band. This demo cannot control equipment.</p>
+<p class="entry">The other rooms stay at 20°C and 22°C, with kitchen humidity fixed at 42%. The outdoor setting stays constant.</p></section>
+</div><section><small>Public benchmark  /  UCI 374</small><h2>Temperature forecasts on 3,933 test windows</h2>
+<table id="benchmark"></table><p class="note">The event column covers 21 overlapping windows with a measured change of at least 0.3°C. Lower errors are better.</p></section>
+<footer><span>Maryam Roodsari</span><a href="/metrics">Benchmark JSON</a></footer></main>
+<script>
+const $=id=>document.getElementById(id);
+function item(parent,type,text){const node=document.createElement(type); node.textContent=text;parent.append(node);return node}
+function row(...cells){const head=!$('benchmark').children.length;const tr=item($('benchmark'),'tr','');for (const v of cells)item(tr,head?'th':'td',v)}
+const format=v=>(100*v).toFixed(1)+'%';
+const form=document.querySelector('form');
+const submit=form.querySelector('button');
+async function post(path,payload){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw Error('Request unsuccessful. Check your inputs and service.');return await r.json()}
+async function run(){
+ const readings=[];
+ const current=Number($('indoor').value);
+ for(let i=0;i<12;i++)readings.push({time:new Date(Date.UTC(2026,0,1,9,10*i)).toISOString(),T1:current-(11-i)*Number($('trend').value)/6,T2:20,T3:22,T6:Number($('outdoor').value),RH_1:42});
+ const r=await post('/forecast',{readings,model:$('model').value});
+ $('value').textContent=r.kitchen_c.toFixed(2)+'°C';
+ $('band').textContent='Nominal 90% interval · '+r.lower_c.toFixed(2)+' to '+r.upper_c.toFixed(2)+'°C';
+ $('detail').textContent='Change from '+current+'°C · '+(r.change_c>0?'+':'')+r.change_c.toFixed(3)+'°C';
+}
+function table(m){row('Model','MAE °C','Events °C','Coverage');for(const [k,v] of Object.entries(m))row(k,v.mae_c.toFixed(4),v.event_mae_c.toFixed(3),format(v.coverage))}
+
+form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;$('notice').textContent='Running locally…';try{await run();$('notice').textContent='Result updated.'}catch(err){$('notice').textContent=err.message}finally{submit.disabled=false}};
+form.oninput=()=>{$('notice').textContent='Settings changed. Run again to update.'};
+fetch('/metrics').then(r=>r.json()).then(j=>table(j.metrics)).catch(()=>{$('benchmark').textContent='Metrics unavailable'});
+form.requestSubmit();
+</script></body></html>
