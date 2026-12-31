@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thermal transfer · Maryam Roodsari</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#152e43;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:36px 36px 26px}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer,small{font:600 12px/1.5 monospace;text-transform:uppercase;letter-spacing:1.2px;color:#50657b}
+header{border-bottom:1px solid #c9d2dc;padding-bottom:18px}
+header b{color:var(--ink)}h1{font-size:clamp(29px,4vw,48px);letter-spacing:-.05em;line-height:1.1;margin:28px 0 10px}
+p{margin:0;color:#485e73}nav{display:flex;gap:8px;flex-wrap:wrap;margin:23px 0 18px}
+button,select{cursor:pointer;border:1px solid #c9d2dc;background:white;color:#1c384e;border-radius:8px;padding:10px 16px;font:600 14px system-ui}
+button[aria-pressed=true]{background:#152e43;color:#fff;border-color:#152e43}
+section{padding:25px 28px;background:#fff;border:1px solid #dfe5e9;border-radius:14px}
+h2{font-size:21px;letter-spacing:-.03em;margin:0}footer{margin-top:24px;font-size:11px}
+aside{background:var(--pale);color:var(--ink);padding:16px 21px;border-radius:9px;margin-top:18px;font-size:15px}
+small{font-size:11px;display:block;margin-bottom:3px}strong{color:var(--ink)}select{max-width:100%}
+@media(max-width:680px){main{padding:20px 14px}section{padding:16px}footer,header{font-size:10px}button{padding:8px 11px}.row{align-items:flex-start;flex-direction:column}select{font-size:13px}}
+
+:root{--ink:#08665d;--pale:#def3ee}
+.line{display:grid;grid-template-columns:125px 1fr 74px;gap:12px;align-items:center;margin:15px 0;font-size:15px}
+.line b{text-align:right;font-variant-numeric:tabular-nums}.track{background:#edf1f3;border-radius:4px}
+.bar{background:var(--color);height:22px;border-radius:4px}
+@media(max-width:680px){.line{grid-template-columns:82px 1fr 55px;gap:6px;font-size:13px}.bar{height:16px}}
+</style>
+<main><header><b>Thermal transfer &nbsp; / &nbsp; Scientific ML</b><span>Synthetic data</span></header>
+<h1>Can a model transfer to a new building?</h1><p>Test a 30-minute forecast after the building’s thermal properties change.</p>
+<nav aria-label="Cases"></nav>
+<section aria-live="polite">
+<div class="row"><div><small>Mean across 5 seeds · lower is better</small><h2 id="metric"></h2></div>
+<select id="model" aria-label="Model"><option>RC + neural</option><option>RC</option><option>Trees</option></select></div>
+<div id="bars"></div>
+<div class="row"><p id="coverage"></p><button id="switch">View heater effect</button></div>
+</section><aside id="note"></aside><footer><span>Maryam Roodsari</span><span>30 min &nbsp; / &nbsp; 336 test intervals per seed</span></footer></main>
+<script>
+const data=__DATA__;
+const $=id=>document.getElementById(id);
+
+let scenario='capacity + heat loss', effect=false;
+for (const [id,label] of [['capacity','Capacity change'],['capacity + heat loss','Capacity + heat loss']]) {
+  const b=document.createElement('button'); b.textContent=label; b.value=id;
+  b.onclick=()=>{scenario=id; render()};document.querySelector('nav').append(b);
+}
+$('model').onchange=render;
+$('switch').onclick=()=>{effect=!effect;render()};
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.value===scenario));
+  const rows=data.filter(r=>r.scenario===scenario && r.model===$('model').value);
+  const mean=(stage,key)=>{let rs=rows.filter(r=>r.stage===stage);return rs.reduce((acc,r)=>acc+Number(r[key]),0)/rs.length};
+  $('metric').textContent=effect?'Error in the effect of 5 kW of heating (K)':'Mean absolute temperature error (°C)';
+  $('switch').textContent=effect?'View forecast error':'View heater effect';
+  const stages=['frozen','adapted','two-term'];
+  const values=stages.map(s=>mean(s,effect?'effect_mae_k':'mae_c'));
+  $('bars').replaceChildren();
+  ['Frozen','One term','Two terms'].forEach((label,i)=>{
+    const row=document.createElement('div');row.className='line';
+    const track=document.createElement('div');track.className='track';
+    const bar=document.createElement('div');bar.className='bar';
+    bar.style.width=100*values[i]/0.25+'%';bar.style.setProperty('--color',['#758da4','#df914c','#098578'][i]);
+    const v=document.createElement('b');v.textContent=values[i].toFixed(4);
+    track.append(bar);row.append(label,track,v);$('bars').append(row);
+  });
+  $('coverage').textContent='Two-term forecast interval coverage '+(mean('two-term','coverage')*100).toFixed(1)+'% (target 90%).';
+  $('note').textContent=scenario==='capacity'?'A single gain can rescale the temperature response when only heat capacity changes. A second parameter adds little here.':'Changing heat loss breaks the one-term assumption. The second term uses the indoor–outdoor temperature difference to correct that error.';
+}
+render();
+</script></html>
